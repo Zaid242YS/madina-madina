@@ -1,0 +1,225 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Creed to Commerce™ · Madinah Walk & Drive Tracker</title>
+  <meta name="description" content="Track and compare walking and driving distance, time, calories and fuel in Madinah, with scenic routes to Masjid an-Nabawi." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f9d58'/%3E%3Ctext x='32' y='42' font-size='26' text-anchor='middle' fill='%23ffd43b' font-family='Arial' font-weight='bold'%3EC2C%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="vendor/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bismillah-band" role="note">
+    <span class="ar" lang="ar" dir="rtl">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>
+    <span class="en">Bismillah ir-Rahman ir-Rahim · In the name of Allah, the Most Gracious, the Most Merciful</span>
+  </div>
+  <header class="brand">
+    <div class="brand-inner">
+      <div class="logo" aria-hidden="true">C2C</div>
+      <div>
+        <h1>Creed to Commerce<sup>™</sup></h1>
+        <p class="tagline">Madinah Walk &amp; Drive Tracker · every step toward Masjid an-Nabawi</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="plan">🗺️ Plan &amp; Compare</button>
+      <button class="tab" data-tab="track">📍 Live Track</button>
+      <button class="tab" data-tab="scenic">🌴 Scenic Routes</button>
+      <button class="tab" data-tab="log">📒 Trip Log</button>
+      <button class="tab" data-tab="settings">⚙️ Settings</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="map-wrap">
+      <div id="map" aria-label="Map of Madinah"></div>
+      <div class="map-legend">
+        <span><i class="sw walk"></i>Walking route</span>
+        <span><i class="sw drive"></i>Driving route</span>
+        <span><i class="sw gps"></i>GPS track</span>
+      </div>
+    </section>
+
+    <!-- PLAN -->
+    <section class="panel active" id="panel-plan">
+      <div class="card">
+        <h2>Plan a trip</h2>
+        <p class="hint">Pick places from the lists, or tap the map: the first tap sets <b>From</b>, the next sets <b>To</b>. Drag the pins to fine-tune.</p>
+        <div class="grid2">
+          <label>From
+            <select id="fromSelect"></select>
+          </label>
+          <label>To
+            <select id="toSelect"></select>
+          </label>
+        </div>
+        <div class="row">
+          <button id="useMyLocation" class="btn ghost">📡 Use my location as From</button>
+          <button id="swapBtn" class="btn ghost">⇅ Swap</button>
+          <button id="resetPinsBtn" class="btn ghost">✖ Clear pins</button>
+          <button id="compareBtn" class="btn primary">Compare walk vs drive</button>
+        </div>
+        <p id="routeStatus" class="status"></p>
+      </div>
+
+      <div class="compare" id="compareArea" hidden>
+        <div class="mode-card walk">
+          <div class="mode-head"><span class="mode-icon">🚶</span><h3>Walking</h3></div>
+          <div class="track-anim"><div class="track-line"></div><span class="runner">🚶</span><span class="goal">🕌</span></div>
+          <dl class="stats" id="walkStats"></dl>
+          <button class="btn walk-btn" data-save="walk">＋ Save walk to log</button>
+        </div>
+        <div class="mode-card drive">
+          <div class="mode-head"><span class="mode-icon">🚗</span><h3>Driving</h3></div>
+          <div class="track-anim"><div class="track-line"></div><span class="runner">🚗</span><span class="goal">🕌</span></div>
+          <dl class="stats" id="driveStats"></dl>
+          <button class="btn drive-btn" data-save="drive">＋ Save drive to log</button>
+        </div>
+        <div class="card bars-card">
+          <h3>Side by side</h3>
+          <div id="compareBars"></div>
+          <p class="hint" id="weatherNote"></p>
+          <button id="routePdfBtn" class="btn primary">📄 Download comparison PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRACK -->
+    <section class="panel" id="panel-track">
+      <div class="card">
+        <h2>Live GPS tracking</h2>
+        <p class="hint">Measures your real trip with your phone's GPS. Keep this page open while you move. Works best outdoors.</p>
+        <div class="mode-toggle" role="radiogroup">
+          <label><input type="radio" name="trackMode" value="walk" checked /> 🚶 Walking</label>
+          <label><input type="radio" name="trackMode" value="drive" /> 🚗 Driving</label>
+        </div>
+        <div class="live-grid">
+          <div class="live-tile"><span>Distance</span><b id="liveKm">0.00 km</b></div>
+          <div class="live-tile"><span>Time</span><b id="liveTime">00:00:00</b></div>
+          <div class="live-tile"><span>Calories</span><b id="liveKcal">0 kcal</b></div>
+          <div class="live-tile"><span>Fuel</span><b id="liveFuel">0.00 L</b></div>
+          <div class="live-tile"><span>To the Haram</span><b id="liveToHaram">–</b></div>
+          <div class="live-tile"><span>GPS accuracy</span><b id="liveAcc">–</b></div>
+        </div>
+        <div class="row">
+          <button id="startTrack" class="btn primary">▶ Start</button>
+          <button id="pauseTrack" class="btn ghost" disabled>⏸ Pause</button>
+          <button id="stopTrack" class="btn walk-btn" disabled>■ Stop &amp; save</button>
+          <button id="discardTrack" class="btn danger ghost" disabled>🗑 Discard</button>
+        </div>
+        <p id="trackStatus" class="status"></p>
+      </div>
+    </section>
+
+    <!-- SCENIC -->
+    <section class="panel" id="panel-scenic">
+      <div class="card">
+        <h2>Scenic routes to Masjid an-Nabawi</h2>
+        <p class="hint">Madinah is a beautiful city. Choose a route to see it on the map and compare walking and driving.</p>
+      </div>
+      <div id="scenicList" class="scenic-list"></div>
+    </section>
+
+    <!-- LOG -->
+    <section class="panel" id="panel-log">
+      <div class="card">
+        <h2>Totals</h2>
+        <div id="totals" class="totals"></div>
+        <div id="totalsBars"></div>
+      </div>
+      <div class="card">
+        <div class="log-head">
+          <h2>Trip log</h2>
+          <div class="row">
+            <button id="addManual" class="btn ghost">✎ Add trip manually</button>
+            <button id="logPdfBtn" class="btn primary">📄 PDF report</button>
+            <button id="exportJson" class="btn ghost">⬇ Export</button>
+            <label class="btn ghost file-btn">⬆ Import<input type="file" id="importJson" accept="application/json" hidden /></label>
+            <button id="deleteSelected" class="btn danger ghost">🗑 Delete selected</button>
+            <button id="clearAll" class="btn danger">Clear all</button>
+          </div>
+        </div>
+        <div class="filters row">
+          <label>Show
+            <select id="filterMode"><option value="all">All trips</option><option value="walk">Walking</option><option value="drive">Driving</option></select>
+          </label>
+          <label>From date <input type="date" id="filterFrom" /></label>
+          <label>To date <input type="date" id="filterTo" /></label>
+        </div>
+        <div class="table-wrap">
+          <table id="logTable">
+            <thead><tr>
+              <th><input type="checkbox" id="selectAll" aria-label="Select all" /></th>
+              <th>Date</th><th>Mode</th><th>From → To</th><th>km</th><th>Time</th><th>kcal</th><th>Fuel L</th><th>Cost SAR</th><th>Source</th><th></th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+          <p id="emptyLog" class="empty">No trips yet. The log starts empty: compare a route, track a trip, or add one by hand.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="panel" id="panel-settings">
+      <div class="card">
+        <h2>Your settings &amp; Madinah conditions</h2>
+        <p class="hint">Defaults describe a healthy adult in typical Madinah weather. Change anything that does not match you; all numbers recalculate.</p>
+        <div class="grid3">
+          <label>Body weight (kg)<input type="number" id="setWeight" min="35" max="200" step="1" /></label>
+          <label>Air temperature (°C)<input type="number" id="setTemp" min="0" max="55" step="any" /></label>
+          <label>&nbsp;<button id="useMonthTemp" class="btn ghost" type="button">Use this month's Madinah average</button></label>
+          <label>Walking pace, cool weather (km/h)<input type="number" id="setWalkPace" min="2" max="8" step="0.1" /></label>
+          <label>City driving speed (km/h)<input type="number" id="setDriveSpeed" min="10" max="90" step="1" /></label>
+          <label>Parking &amp; access time (min)<input type="number" id="setParkMin" min="0" max="60" step="1" /></label>
+          <label>Fuel economy (L/100 km)<input type="number" id="setEconomy" min="3" max="25" step="0.1" /></label>
+          <label>Fuel price (SAR/L)<input type="number" id="setPrice" min="0" max="10" step="0.01" /></label>
+          <label>Your name for reports<input type="text" id="setName" maxlength="60" placeholder="optional" /></label>
+        </div>
+        <div class="row">
+          <button id="resetSettings" class="btn ghost">↺ Restore defaults</button>
+        </div>
+        <details class="assumptions" open>
+          <summary>How the numbers are worked out</summary>
+          <div id="assumptionsText"></div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>© <span id="year"></span> Creed to Commerce™. Estimates only, for healthy adults; not medical or navigation advice. Map data © OpenStreetMap contributors. · <a href="user-manual.pdf" target="_blank" rel="noopener">📘 User manual (PDF)</a></p>
+  </footer>
+
+  <!-- Edit / add dialog -->
+  <dialog id="editDialog">
+    <form method="dialog" id="editForm">
+      <h3 id="editTitle">Edit trip</h3>
+      <div class="grid2">
+        <label>Date &amp; time<input type="datetime-local" id="edDate" required /></label>
+        <label>Mode<select id="edMode"><option value="walk">🚶 Walking</option><option value="drive">🚗 Driving</option></select></label>
+        <label>From<input type="text" id="edFrom" maxlength="80" required /></label>
+        <label>To<input type="text" id="edTo" maxlength="80" required /></label>
+        <label>Distance (km)<input type="number" id="edKm" min="0.01" max="500" step="any" required /></label>
+        <label>Time (minutes)<input type="number" id="edMin" min="0.1" max="1440" step="any" required /></label>
+        <label>Temperature (°C)<input type="number" id="edTemp" min="0" max="55" step="any" required /></label>
+        <label>Notes<input type="text" id="edNotes" maxlength="140" /></label>
+      </div>
+      <p class="hint">Calories, fuel and cost are recalculated from distance, time, temperature and your settings when you save.</p>
+      <div class="row end">
+        <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
+        <button value="save" id="edSave" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/leaflet.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="vendor/jspdf.plugin.autotable.min.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
